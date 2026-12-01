@@ -78,6 +78,7 @@ export { MAP_BG, FONTS, PALETTE, SPHERE_COLOR_MAP, GOAL_SUGGESTIONS };
 export const BUSINESS_SPHERES = {
   team:    ["Goals & OKRs", "Team Health", "Execution", "Stakeholder Alignment", "Learning & Growth"],
   startup: ["Foundations", "Product Development", "Fundraising", "People & Recruiting", "Marketing", "Legal", "Finance", "Customer Retention"],
+  crowdfunding: ["Product Development", "Campaign - Rewards & Pricing", "Campaign - Story & Assets", "Promotion & Press", "Production", "Fulfillment", "Ongoing Communications", "Finance", "Legal & Risk"],
   small:   ["Operations", "Finance", "Marketing & Sales", "Product / Service", "People", "Customer Experience", "Compliance"],
   growing: ["Product", "Engineering", "Sales", "Marketing", "People & Culture", "Finance", "Operations", "Customer Success"],
   mature:  ["Strategy", "Finance & Compliance", "Operations", "People & Culture", "Innovation", "Risk Management", "Customer & Market"],
@@ -139,6 +140,13 @@ export const STARTUP_GOAL_SUGGESTIONS = {
 };
 
 export const BUSINESS_SPHERE_REASONS = {
+  "Campaign - Rewards & Pricing": "Structuring pledges, rewards, costs, and value for backers",
+  "Campaign - Story & Assets": "Explaining the vision clearly through campaign copy, video, and visuals",
+  "Promotion & Press":      "Building awareness and reaching the people most likely to back the campaign",
+  "Production":             "Turning the funded concept into a repeatable, quality-controlled product",
+  "Fulfillment":            "Delivering the correct rewards to backers reliably and on time",
+  "Ongoing Communications": "Keeping backers informed before, during, and after the campaign",
+  "Legal & Risk":           "Protecting the campaign, its backers, and the business from avoidable risk",
   "Foundations":            "Core identity, legal, and structural basics everything else depends on",
   "Product Development":    "The core offering that drives all revenue and retention",
   "Fundraising":            "Capital access that unlocks hiring, marketing, and growth",
@@ -200,4 +208,85 @@ export const BUSINESS_GOAL_SUGGESTIONS = {
   "Innovation":           ["Launch innovation lab", "Run 2 external hackathons", "File 3 patents"],
   "Risk Management":      ["Complete enterprise risk assessment", "Implement business continuity plan", "Quarterly risk register review"],
   "Customer & Market":    ["Run annual customer research programme", "Achieve 40+ NPS", "Identify top 3 market shifts"],
+};
+
+export const CROWDFUNDING_GOAL_SUGGESTIONS = {
+  "Product Development": {
+    core: [
+      "Finalize the product spec and all core requirements for the primary product and rewards",
+      "Identify 3–4 manufacturing or production partners and document their costs and terms",
+      "Order product samples",
+      "Choose a production partner",
+    ],
+    recommended: ["Sketch the timeline from order to final delivery for each possible supplier"],
+  },
+  "Campaign - Rewards & Pricing": {
+    core: [
+      "Develop a reward-tier table",
+      "Define the eligibility, capacity, trigger, and cost of every early-bird offer and stretch goal",
+    ],
+    recommended: [],
+  },
+  "Campaign - Story & Assets": {
+    core: [
+      "Complete the product description",
+      "Create campaign-ready product images, video, or mockups",
+      "Complete and submit the campaign page for platform review",
+    ],
+    recommended: [
+      "Write the campaign FAQ",
+      "Test the campaign page with at least five people",
+    ],
+  },
+  "Promotion & Press": {
+    core: [
+      "Define the primary backer segments",
+      "Create a pre-launch promotion list",
+      "Create a dated 30-day launch calendar",
+    ],
+    recommended: ["Send tailored pre-launch outreach"],
+  },
+  "Production": {
+    core: [
+      "Finalize production-ready files and specifications",
+      "Confirm the production schedule and capacity with the chosen partner",
+      "Develop the quality-control checklist and approval process",
+    ],
+    recommended: ["Complete an end-to-end production test"],
+  },
+  "Fulfillment": {
+    core: [
+      "Select the shipping or fulfillment method",
+      "Define supported shipping regions and rates",
+      "Create a system for tracking rewards from order through delivery",
+    ],
+    recommended: ["Document the replacement, return, and undeliverable-reward policies"],
+  },
+  "Ongoing Communications": {
+    core: [
+      "Create the campaign and post-campaign communications calendar",
+      "Create the backer support and escalation process",
+    ],
+    recommended: [
+      "Prepare campaign update templates",
+      "Define how delays and material campaign changes will be communicated",
+    ],
+  },
+  "Finance": {
+    core: [
+      "Calculate the minimum viable funding goal",
+      "Set the public campaign funding goal",
+      "Complete the campaign budget",
+      "Forecast cash flow from payout through final delivery",
+    ],
+    recommended: ["Model the use of funds at the funding goal and each stretch goal"],
+  },
+  "Legal & Risk": {
+    core: [
+      "Review the crowdfunding platform terms and campaign obligations",
+      "Review campaign claims and secure permission to use all campaign assets",
+      "Publish a privacy and data-retention policy",
+    ],
+    recommended: ["Complete the campaign risk register and mitigation plan"],
+  },
 };

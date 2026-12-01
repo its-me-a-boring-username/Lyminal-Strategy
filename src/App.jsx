@@ -334,7 +334,7 @@ function GoalChart() {
 
   if (step === "biz-welcome") return <BizWelcome setStep={setStep} />;
   if (step === "biz-survey-1") return <BizSurvey1 setStep={setStep} setSpheres={setSpheres} setBusinessMode={setBusinessMode} />;
-  if (step === "biz-survey-2") return <BizSurvey2 setStep={setStep} setSpheres={setSpheres} setBusinessStage={setBusinessStage} />;
+  if (step === "biz-survey-2") return <BizSurvey2 setStep={setStep} setSpheres={setSpheres} setBusinessStage={setBusinessStage} setStartupStage={setStartupStage} />;
   if (step === "biz-recommended") return <BizRecommended setStep={setStep} spheres={spheres} setSpheres={setSpheres} businessMode={businessMode} />;
   if (step === "biz-survey-3") return <BizSurvey3 setStep={setStep} setStartupStage={setStartupStage} setSpheres={setSpheres} />;
   if (step === "biz-startup-recommended") return <StartupRecommended setStep={setStep} spheres={spheres} setSpheres={setSpheres} startupStage={startupStage} />;

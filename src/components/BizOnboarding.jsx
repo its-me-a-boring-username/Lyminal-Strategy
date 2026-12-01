@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { FONTS, BUSINESS_SPHERES, BUSINESS_SPHERE_REASONS, BUSINESS_GOAL_SUGGESTIONS, STARTUP_SPHERES, STARTUP_GOAL_SUGGESTIONS } from "../constants.js";
+import { FONTS, BUSINESS_SPHERES, BUSINESS_SPHERE_REASONS, BUSINESS_GOAL_SUGGESTIONS, CROWDFUNDING_GOAL_SUGGESTIONS, STARTUP_SPHERES, STARTUP_GOAL_SUGGESTIONS } from "../constants.js";
 import { TriangleLogo } from "./TriangleLogo.jsx";
 
 const BG = "#1c1c21";
@@ -32,6 +32,15 @@ function makeStartupSpheres(stage) {
     name,
     color: BUSINESS_SPHERE_COLORS_LOCAL[i % BUSINESS_SPHERE_COLORS_LOCAL.length],
     goals: (suggestions[name]?.core || []).map((text, j) => ({ id: `g${i}_${j}`, text })),
+  }));
+}
+
+function makeCrowdfundingSpheres() {
+  return (BUSINESS_SPHERES.crowdfunding || []).map((name, i) => ({
+    id: `s${i}`,
+    name,
+    color: BUSINESS_SPHERE_COLORS_LOCAL[i % BUSINESS_SPHERE_COLORS_LOCAL.length],
+    goals: (CROWDFUNDING_GOAL_SUGGESTIONS[name]?.core || []).map((text, j) => ({ id: `g${i}_${j}`, text })),
   }));
 }
 
@@ -186,7 +195,7 @@ export function BizSurvey1({ setStep, setSpheres, setBusinessMode }) {
   );
 }
 
-export function BizSurvey2({ setStep, setSpheres, setBusinessStage }) {
+export function BizSurvey2({ setStep, setSpheres, setBusinessStage, setStartupStage }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => { setVisible(true); }, []);
 
@@ -214,6 +223,7 @@ export function BizSurvey2({ setStep, setSpheres, setBusinessStage }) {
         </p>
         <div className="space-y-3 text-left">
           {[
+            { key: "crowdfunding", label: "Crowdfunding launch", desc: "Preparing a Kickstarter or other crowdfunding campaign — from product and rewards through production and fulfillment." },
             { key: "startup", label: "Startup",        desc: "Early stage — still finding product-market fit, building foundations, raising capital." },
             { key: "small",   label: "Small business",  desc: "Established but lean — focused on sustainable growth and operational stability." },
             { key: "growing", label: "Growing company", desc: "Scaling fast — managing increasing complexity across functions and teams." },
@@ -223,7 +233,11 @@ export function BizSurvey2({ setStep, setSpheres, setBusinessStage }) {
               key={opt.key}
               onClick={() => {
                 setBusinessStage(opt.key);
-                if (opt.key === "startup") {
+                if (opt.key === "crowdfunding") {
+                  setStartupStage("crowdfunding");
+                  setSpheres(makeCrowdfundingSpheres());
+                  setStep("biz-startup-recommended");
+                } else if (opt.key === "startup") {
                   setStep("biz-survey-3");
                 } else {
                   setSpheres(makeSpheres(BUSINESS_SPHERES[opt.key]));
@@ -412,12 +426,13 @@ export function StartupRecommended({ setStep, spheres, setSpheres, startupStage 
   const [customName, setCustomName] = useState("");
   useEffect(() => { setVisible(true); }, []);
 
-  const predefined = STARTUP_SPHERES[startupStage] || [];
+  const isCrowdfunding = startupStage === "crowdfunding";
+  const predefined = isCrowdfunding ? (BUSINESS_SPHERES.crowdfunding || []) : (STARTUP_SPHERES[startupStage] || []);
+  const stageSuggestions = isCrowdfunding ? CROWDFUNDING_GOAL_SUGGESTIONS : (STARTUP_GOAL_SUGGESTIONS[startupStage] || {});
   const remaining = predefined.filter(name => !spheres.some(s => s.name === name));
 
   function addPredefinedSphere(name) {
     const idx = spheres.length;
-    const stageSuggestions = STARTUP_GOAL_SUGGESTIONS[startupStage] || {};
     setSpheres(prev => [...prev, {
       id: `s${Date.now()}`,
       name,
@@ -458,13 +473,14 @@ export function StartupRecommended({ setStep, spheres, setSpheres, startupStage 
           Here's what we recommend
         </h2>
         <p className="text-sm mb-8" style={{ color: MUTED, fontWeight: 300 }}>
-          Based on your stage, here are the spheres we suggest. Remove any that don't fit, or add your own.
+          {isCrowdfunding
+            ? "Based on your campaign, here are the spheres we suggest. Expand each one to review its core and recommended goals."
+            : "Based on your stage, here are the spheres we suggest. Remove any that don't fit, or add your own."}
         </p>
 
         <div className="border-2 rounded-2xl p-6 mb-4" style={{ borderColor: COPPER, background: CARD_BG }}>
           <div className="space-y-2">
             {spheres.map((s, i) => {
-              const stageSuggestions = STARTUP_GOAL_SUGGESTIONS[startupStage] || {};
               const coreGoals = stageSuggestions[s.name]?.core || [];
               const recGoals = stageSuggestions[s.name]?.recommended || [];
               const isOpen = expanded[s.id];
@@ -585,7 +601,7 @@ export function StartupRecommended({ setStep, spheres, setSpheres, startupStage 
 
         <div className="flex gap-3">
           <button
-            onClick={() => setStep("biz-survey-3")}
+            onClick={() => setStep(isCrowdfunding ? "biz-survey-2" : "biz-survey-3")}
             className="px-6 py-3 text-sm font-medium transition-colors hover:opacity-80"
             style={{ color: "#a8a0b0", border: "1px solid #d4c9bb" }}
           >
