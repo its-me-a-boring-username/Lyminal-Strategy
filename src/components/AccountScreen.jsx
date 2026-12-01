@@ -198,6 +198,8 @@ export function AccountScreen({ session, tier, isPaid, setAuthPrompt, appearance
 
           <p style={sectionLabel}>Account & Data</p>
           <div style={card}>
+            {session?.user?.id ? (
+              <>
             <div style={row(false)}>
               <div>
                 <p style={{ fontSize: "0.68rem", color: "#8a7455", margin: "0 0 2px", fontFamily: "'Inter',sans-serif" }}>Email address</p>
@@ -244,6 +246,16 @@ export function AccountScreen({ session, tier, isPaid, setAuthPrompt, appearance
               </div>
               <button style={btn("danger")} disabled={deleteBusy} onClick={handleDeleteAccount}>{deleteBusy ? "Deleting..." : "Delete"}</button>
             </div>
+              </>
+            ) : (
+              <div style={row(true)}>
+                <div>
+                  <p style={{ fontSize: "0.875rem", color: "#1c1410", margin: 0, fontFamily: "'Inter',sans-serif" }}>Sign in to your account</p>
+                  <p style={{ fontSize: "0.68rem", color: "#8a7455", margin: "2px 0 0", fontFamily: "'Inter',sans-serif" }}>Save this chart, sync it across devices, and access archived versions.</p>
+                </div>
+                <button style={btn("primary")} onClick={() => setAuthPrompt("signin")}>Sign in</button>
+              </div>
+            )}
           </div>
 
           <p style={sectionLabel}>Archived Charts</p>

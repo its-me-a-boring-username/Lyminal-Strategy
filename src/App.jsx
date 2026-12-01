@@ -112,6 +112,7 @@ function GoalChart() {
       const userId = activeSession.user.id;
       if (hydratedUserIdRef.current === userId || hydratingUserIdRef.current === userId) return;
       hydratingUserIdRef.current = userId;
+      const shouldOpenOverview = localStorage.getItem("lyminal_auth_destination") === "active";
 
       // Capture the logged-out draft before cloud hydration changes any UI state.
       const localData = localChartRef.current;
@@ -147,6 +148,11 @@ function GoalChart() {
         applyChartData(localData, localData.step);
       } else if (cloudData) {
         applyChartData(cloudData);
+      }
+
+      if (shouldOpenOverview) {
+        setStep("active");
+        localStorage.removeItem("lyminal_auth_destination");
       }
 
       hydratingUserIdRef.current = null;
