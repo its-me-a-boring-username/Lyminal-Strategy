@@ -17,11 +17,12 @@ import { WelcomeScreen } from "./components/WelcomeScreen.jsx";
 import { BizWelcome, BizSurvey1, BizSurvey2, BizRecommended, BizSurvey3, StartupRecommended } from "./components/BizOnboarding.jsx";
 import { AccountScreen } from "./components/AccountScreen.jsx";
 import { generateChartReport, generateFullReport } from "./utils/pdf.js";
-import { loadChart, makeLocalState, readLocalState, writeLocalState } from "./utils/supabase.js";
+import { archiveChart, loadChart, makeLocalState, readLocalState, saveChart, writeLocalState } from "./utils/supabase.js";
 import { getCapabilities } from "./utils/entitlements.js";
 import { applyTheme, loadThemeFromStorage, persistThemeToStorage } from "./utils/theme.js";
 import { loadUserProfile, saveThemePreference } from "./utils/profile.js";
 import { trackUserEvent, mapStepToScreenName } from "./utils/events.js";
+import { chartsAreEquivalent, shouldPreferLocalChart } from "./utils/chartReconciliation.js";
 
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, error: null }; }
@@ -71,6 +72,10 @@ function GoalChart() {
   const [hasSeenPlanPrompt, setHasSeenPlanPrompt] = useState(false);
   const previousGoalCountRef = useRef(null);
   const previousActionItemCountRef = useRef(null);
+  const hydratingUserIdRef = useRef(null);
+  const hydratedUserIdRef = useRef(null);
+  const localChartRef = useRef(readLocalState());
+  const previousAuthUserIdRef = useRef(null);
   useEffect(() => {
     const handler = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', handler);
@@ -79,68 +84,102 @@ function GoalChart() {
 
   // Auth session listener + profile/chart fetch
   useEffect(() => {
+    let cancelled = false;
+
+    const applyChartData = (data, preferredStep = null) => {
+      setSpheres(data.spheres);
+      setConnections(data.connections);
+      setActiveGoals(data.activeGoals);
+      setCheckedItems(data.checkedItems);
+      setCompletedGoals(data.completedGoals);
+      setBusinessMode(data.businessMode || null);
+      setBusinessStage(data.businessStage || null);
+      setStartupStage(data.startupStage || null);
+
+      if (preferredStep && preferredStep !== "biz-welcome") {
+        setStep(preferredStep);
+      } else {
+        setStep(data.activeGoals.length > 0 ? "active" : "chart-view");
+      }
+    };
+
     const hydrateSessionData = async (activeSession) => {
       if (!activeSession) {
         setTier("free");
         return;
       }
 
+      const userId = activeSession.user.id;
+      if (hydratedUserIdRef.current === userId || hydratingUserIdRef.current === userId) return;
+      hydratingUserIdRef.current = userId;
+
+      // Capture the logged-out draft before cloud hydration changes any UI state.
+      const localData = localChartRef.current;
       const [profile, cloudData] = await Promise.all([
         loadUserProfile(activeSession),
         loadChart(activeSession),
       ]);
+      if (cancelled) return;
 
       setTier(profile.tier);
       setAppearance(profile.appearance);
       setSelectedTheme(profile.selectedTheme);
 
-      if (cloudData) {
-        const localState = readLocalState();
-        const localTime = localState?.updatedAt ? new Date(localState.updatedAt).getTime() : 0;
-        const cloudTime = cloudData.updatedAt ? new Date(cloudData.updatedAt).getTime() : 0;
+      const hasLocalChart = Boolean(localData?.spheres?.length);
+      const hasCloudChart = Boolean(cloudData?.spheres?.length);
+      const chartsDiffer = hasLocalChart && hasCloudChart && !chartsAreEquivalent(localData, cloudData);
+      const shouldKeepLocal = shouldPreferLocalChart(localData, cloudData);
 
-        if (localTime > cloudTime && localState.spheres?.length > 0) {
-          // Local is newer — save it up to cloud so it isn't lost
-          saveChart(activeSession, {
-            spheres: localState.spheres,
-            connections: localState.connections,
-            activeGoals: localState.activeGoals,
-            checkedItems: localState.checkedItems,
-            completedGoals: localState.completedGoals,
-          });
-        } else {
-          // Cloud is newer — apply it and clear any stale local onboarding state
-          setSpheres(cloudData.spheres);
-          setConnections(cloudData.connections);
-          setActiveGoals(cloudData.activeGoals);
-          setCheckedItems(cloudData.checkedItems);
-          setCompletedGoals(cloudData.completedGoals);
-          setBusinessMode(null);
-          setBusinessStage(null);
-          setStartupStage(null);
-          if (cloudData.activeGoals.length > 0) setStep("active");
-        }
+      if (chartsDiffer && shouldKeepLocal) {
+        // Keep the newer local chart active, but preserve the previous account chart.
+        const archived = await archiveChart(activeSession, cloudData, { source: "login_conflict" });
+        if (archived.ok) await saveChart(activeSession, localData);
+        if (cancelled) return;
+        applyChartData(localData, localData.step);
+      } else if (chartsDiffer) {
+        // Keep the newer cloud chart active, but preserve the local draft first.
+        const archived = await archiveChart(activeSession, localData, { source: "login_conflict" });
+        if (cancelled) return;
+        applyChartData(archived.ok ? cloudData : localData, archived.ok ? null : localData.step);
+      } else if (shouldKeepLocal) {
+        await saveChart(activeSession, localData);
+        if (cancelled) return;
+        applyChartData(localData, localData.step);
+      } else if (cloudData) {
+        applyChartData(cloudData);
       }
+
+      hydratingUserIdRef.current = null;
+      hydratedUserIdRef.current = userId;
     };
 
     // getSession handles the initial load — sets session, profile, and chart
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (cancelled) return;
       setSession(session);
       hydrateSessionData(session);
     });
 
-    // onAuthStateChange handles subsequent changes (sign in, sign out, token refresh)
-    // Skip INITIAL_SESSION — already handled by getSession above
+    // INITIAL_SESSION can carry a magic-link session. Hydration guards prevent
+    // duplicate reconciliation when getSession wins the race.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'INITIAL_SESSION') return;
       setSession(session);
-      hydrateSessionData(session);
-      if (event === "SIGNED_IN" && session?.user?.id) {
-        trackUserEvent(session, "signup_completed", {}, { onceScope: "local" });
+      if ((event === "INITIAL_SESSION" || event === "SIGNED_IN") && session?.user?.id) {
+        hydrateSessionData(session);
+        if (event === "SIGNED_IN") {
+          trackUserEvent(session, "signup_completed", {}, { onceScope: "local" });
+        }
+      } else if (event === "SIGNED_OUT") {
+        hydratingUserIdRef.current = null;
+        hydratedUserIdRef.current = null;
+        setTier("free");
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -160,10 +199,14 @@ function GoalChart() {
 
   // Free users can view Plan tab in preview mode
 
-  // Auto-dismiss auth overlay when session is established
+  // Auto-dismiss only after a real sign-in transition. A persisted session must
+  // not immediately close a modal the user has just opened.
   useEffect(() => {
-    if (session && authPrompt) setAuthPrompt(null);
-  }, [session, authPrompt]);
+    const userId = session?.user?.id || null;
+    const justSignedIn = Boolean(userId && previousAuthUserIdRef.current !== userId);
+    if (justSignedIn && authPrompt) setAuthPrompt(null);
+    previousAuthUserIdRef.current = userId;
+  }, [session?.user?.id, authPrompt]);
 
   // Prompt logged-out users to save on the active screen (after goals are set up)
   useEffect(() => {
@@ -214,7 +257,7 @@ function GoalChart() {
 
   // Local state restore for fast boot before cloud hydration
   useEffect(() => {
-    const localState = readLocalState();
+    const localState = localChartRef.current;
     if (!localState) return;
     if (localState.spheres) setSpheres(localState.spheres);
     if (localState.connections) setConnections(localState.connections);
@@ -229,7 +272,7 @@ function GoalChart() {
 
   useEffect(() => {
     if (spheres.length > 0) {
-      writeLocalState(makeLocalState({
+      const currentState = {
         spheres,
         connections,
         activeGoals,
@@ -240,9 +283,17 @@ function GoalChart() {
         businessMode,
         businessStage,
         startupStage,
-      }));
+      };
+      const previousState = localChartRef.current;
+      const contentChanged = !previousState || !chartsAreEquivalent(previousState, currentState);
+      const updatedAt = contentChanged
+        ? new Date().toISOString()
+        : previousState.updatedAt || new Date().toISOString();
+      const nextState = { ...currentState, updatedAt };
+      writeLocalState(makeLocalState(nextState));
+      localChartRef.current = nextState;
     }
-  }, [spheres, connections, activeGoals, step, completedGoals, checkedItems, businessMode, businessStage]);
+  }, [spheres, connections, activeGoals, step, completedGoals, checkedItems, businessMode, businessStage, startupStage]);
 
   useEffect(() => {
     if (!session?.user?.id) return;
