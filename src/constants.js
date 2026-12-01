@@ -223,14 +223,14 @@ export const CROWDFUNDING_GOAL_SUGGESTIONS = {
   "Campaign - Rewards & Pricing": {
     core: [
       "Develop a reward-tier table",
-      "Define the eligibility, capacity, trigger, and cost of every early-bird offer and stretch goal",
+      "Define early-bird offers and stretch goals",
     ],
     recommended: [],
   },
   "Campaign - Story & Assets": {
     core: [
       "Complete the product description",
-      "Create campaign-ready product images, video, or mockups",
+      "Create campaign-ready product images, video, and mockups",
       "Complete and submit the campaign page for platform review",
     ],
     recommended: [
@@ -248,8 +248,8 @@ export const CROWDFUNDING_GOAL_SUGGESTIONS = {
   },
   "Production": {
     core: [
-      "Finalize production-ready files and specifications",
-      "Confirm the production schedule and capacity with the chosen partner",
+      "Create final production files",
+      "Confirm the production schedule and capacity of manufacturer",
       "Develop the quality-control checklist and approval process",
     ],
     recommended: ["Complete an end-to-end production test"],
