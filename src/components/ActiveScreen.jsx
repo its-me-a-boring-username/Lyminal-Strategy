@@ -342,7 +342,7 @@ Do NOT introduce yourself or explain what you do — that has already been handl
                   <div className="flex items-center gap-2 mt-3">
                     <input
                       className="flex-1 text-xs outline-none transition-colors"
-                      style={{ border: "1px solid #d4c9bb", borderRadius: "6px", padding: "6px 12px", background: "#faf8f5" }}
+                      style={{ border: "1px solid #d4c9bb", borderRadius: "6px", padding: "6px 12px", background: "#faf8f5", color: "#1c1410", caretColor: "#1c1410" }}
                       placeholder="Add an action item..."
                       value={newActionItem}
                       onChange={e => setNewActionItem(e.target.value)}
